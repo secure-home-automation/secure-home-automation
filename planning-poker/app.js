@@ -85,6 +85,7 @@ onAuthStateChanged(auth, async user => {
     // Reading the room is the access check: the security rules only allow team emails.
     const snap = await getDoc(roomRef());
     if (!snap.exists()) await setDoc(roomRef(), { story: '', revealed: false, round: 1, updatedAt: serverTimestamp() });
+    await claimFacilitator();
     await join();
     show('roomView');
   } catch (e) {
@@ -94,6 +95,18 @@ onAuthStateChanged(auth, async user => {
     } else { snack(`Could not open the room: ${e.code || e.message}`); show('signInView'); }
   }
 });
+
+// ---------- Facilitator ----------
+// Only the Scrum Master's email (set in the Firestore rules) may change the room:
+// start rounds, reveal, re-vote and save estimates. Everyone tries to claim the
+// facilitator role on sign-in; the rules reject it for everyone else.
+async function claimFacilitator() {
+  const u = state.user;
+  try {
+    await updateDoc(roomRef(), { facilitatorUid: u.uid, facilitatorName: u.displayName || u.email.split('@')[0] });
+  } catch (e) { if (e.code !== 'permission-denied') console.warn(e); }
+}
+const isFacilitator = () => !!state.room && state.room.facilitatorUid === state.user?.uid;
 
 // ---------- Room ----------
 async function join() {
@@ -164,13 +177,14 @@ async function vote(v) {
 $('revealBtn').onclick = () => updateDoc(roomRef(), { revealed: true, updatedAt: serverTimestamp() }).catch(err);
 $('revoteBtn').onclick = () => updateDoc(roomRef(), { revealed: false, round: increment(1), updatedAt: serverTimestamp() }).catch(err);
 $('newRoundBtn').onclick = startRound;
-$('storyInput').addEventListener('keydown', e => { if (e.key === 'Enter') startRound(); });
+$('storyInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); startRound(); } });
+$('storyInput').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 2 + 'px'; });
 async function startRound() {
   const story = $('storyInput').value.trim();
   if (!story) { $('storyInput').focus(); snack('Type the story first, e.g. SCRUM-12 Login with OTP'); return; }
   try {
     await updateDoc(roomRef(), { story, revealed: false, round: increment(1), updatedAt: serverTimestamp() });
-    $('storyInput').value = '';
+    $('storyInput').value = ''; $('storyInput').style.height = '';
   } catch (e) { err(e); }
 }
 $('finalSelect').onchange = () => { state.pickedRound = state.room?.round; };
@@ -188,7 +202,7 @@ $('saveBtn').onclick = async () => {
   } catch (e) { err(e); }
 };
 $('exportBtn').onclick = () => {
-  if (!state.history.length) { snack('Nothing saved yet'); return; }
+  if (!state.history.length) { snack('Nothing to download yet: reveal a round and press Save to history first'); return; }
   const rows = [['Story', 'Estimate', 'Average', 'Votes', 'Saved by', 'Saved at']];
   for (const h of [...state.history].reverse()) {
     rows.push([h.story, h.estimate, h.average ?? '', Object.entries(h.votes || {}).map(([n, v]) => `${n}: ${label(v)}`).join('; '),
@@ -198,7 +212,9 @@ $('exportBtn').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
   a.download = `planning-poker-${roomId}-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click(); URL.revokeObjectURL(a.href);
+  a.style.display = 'none'; document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 1000);
+  snack(`Downloaded ${state.history.length} estimate${state.history.length > 1 ? 's' : ''} as CSV`);
 };
 
 // ---------- Stats ----------
@@ -232,14 +248,20 @@ function render() {
   const myValue = state.myVote && state.myVote.round === r.round ? state.myVote.value : null;
   const s = revealed ? stats(state.votes) : null;
 
-  $('storyText').textContent = r.story || 'No story yet: type one below and start a round';
+  $('storyText').textContent = r.story || (isFacilitator() ? 'No story yet: type one below and start a round' : 'Waiting for the Scrum Master to start a round');
   $('storyText').classList.toggle('empty', !r.story);
   $('roundNo').textContent = r.round;
   $('roundStatus').textContent = revealed ? 'Cards revealed' : 'Voting';
   $('votedCount').textContent = `${votedCount}/${players.length} voted`;
-  $('revealBtn').classList.toggle('hidden', revealed);
+  const fac = isFacilitator();
+  $('facilitatorName').textContent = r.facilitatorName ? r.facilitatorName + (fac ? ' (you)' : '') : 'not set';
+  $('revealBtn').classList.toggle('hidden', revealed || !fac);
   $('revealBtn').disabled = votedCount === 0;
-  $('revoteBtn').classList.toggle('hidden', !revealed);
+  $('revoteBtn').classList.toggle('hidden', !revealed || !fac);
+  $('storyForm').classList.toggle('hidden', !fac);
+  $('saveRow').classList.toggle('hidden', !fac);
+  $('waitNote').classList.toggle('hidden', fac);
+  $('waitNote').textContent = `Waiting for ${r.facilitatorName || 'the Scrum Master'} to ${revealed ? 'start the next round' : 'reveal'}`;
   $('deckHint').textContent = revealed ? 'Cards are revealed. Press Re-vote or start the next story.' : (myValue ? `You picked ${label(myValue)}. Click it again to take it back.` : 'Pick your card: nobody sees it until the reveal');
 
   // Table

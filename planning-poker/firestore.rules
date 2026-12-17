@@ -2,7 +2,8 @@ rules_version = '2';
 
 // Planning poker security rules.
 // Paste this into Firebase console > Firestore Database > Rules, put the
-// 5 team members' Google emails in TEAM (lower case), and click Publish.
+// team members' Google emails in isTeam() and the Scrum Master's email in
+// isScrumMaster() (lower case), and click Publish.
 // Keep the real emails in the console only, not in this public file.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -19,12 +20,24 @@ service cloud.firestore {
         ];
     }
 
+    // The facilitator: the only one who can start rounds, reveal, re-vote
+    // and save estimates.
+    function isScrumMaster() {
+      return isTeam() && request.auth.token.email.lower() == 'scrum.master@gmail.com';
+    }
+
     match /rooms/{roomId} {
       function room() {
         return get(/databases/$(database)/documents/rooms/$(roomId)).data;
       }
 
-      allow read, create, update: if isTeam();
+      allow read: if isTeam();
+      // Anyone on the team may create an empty room; only the Scrum Master may change it.
+      allow create: if isTeam()
+        && request.resource.data.keys().hasOnly(['story', 'revealed', 'round', 'updatedAt'])
+        && request.resource.data.revealed == false
+        && request.resource.data.round == 1;
+      allow update: if isScrumMaster();
 
       // Who is in the room and whether they have voted (never the value).
       match /participants/{uid} {
@@ -47,7 +60,8 @@ service cloud.firestore {
 
       // Saved estimates, for sprint documentation.
       match /history/{entryId} {
-        allow read, create, delete: if isTeam();
+        allow read: if isTeam();
+        allow create, delete: if isScrumMaster();
       }
     }
   }

@@ -74,11 +74,11 @@
           <div class="surface story">
             <div class="label">Current story</div>
             <div id="storyText" class="story-text">No story yet</div>
-            <div class="row story-form">
-              <input id="storyInput" class="field" placeholder="e.g. SCRUM-12 Login with OTP" maxlength="140">
+            <div id="storyForm" class="row story-form">
+              <textarea id="storyInput" class="field story-input" rows="1" placeholder="e.g. SCRUM-12 Login with OTP (Shift+Enter for a new line)" maxlength="2000"></textarea>
               <button id="newRoundBtn" class="btn tonal"><span class="material-symbols-rounded">play_arrow</span>Start round</button>
             </div>
-            <div class="muted tiny">Round <span id="roundNo">1</span> · <span id="roundStatus">Voting</span></div>
+            <div class="muted tiny">Round <span id="roundNo">1</span> · <span id="roundStatus">Voting</span> · <span class="material-symbols-rounded" style="font-size:16px">shield_person</span> Facilitator: <span id="facilitatorName">not set</span></div>
           </div>
 
           <div class="surface table-area">
@@ -87,6 +87,7 @@
               <div class="row">
                 <button id="revealBtn" class="btn filled"><span class="material-symbols-rounded">visibility</span>Reveal cards</button>
                 <button id="revoteBtn" class="btn outlined hidden"><span class="material-symbols-rounded">replay</span>Re-vote</button>
+                <span id="waitNote" class="muted tiny hidden"></span>
               </div>
             </div>
             <div id="players" class="players"></div>
@@ -103,7 +104,7 @@
             </div>
             <div id="discuss" class="discuss hidden"></div>
             <div id="bars" class="bars"></div>
-            <div class="row save-row">
+            <div id="saveRow" class="row save-row">
               <label class="muted" for="finalSelect">Final estimate</label>
               <select id="finalSelect" class="field small"></select>
               <button id="saveBtn" class="btn tonal"><span class="material-symbols-rounded">bookmark_add</span>Save to history</button>
@@ -122,9 +123,9 @@
           <div class="surface help">
             <div class="label">How it works</div>
             <ol class="muted tiny">
-              <li>Type the story and press <b>Start round</b>.</li>
+              <li>The Scrum Master types the story and presses <b>Start round</b>.</li>
               <li>Everyone picks a card. Others only see that you voted.</li>
-              <li>Press <b>Reveal cards</b> when everyone is in.</li>
+              <li>The Scrum Master presses <b>Reveal cards</b> when everyone is in.</li>
               <li>Lowest and highest explain, then <b>Re-vote</b> or save.</li>
             </ol>
             <div class="muted tiny"><b>?</b> = not sure / need more info · <b>☕</b> = need a break</div>
