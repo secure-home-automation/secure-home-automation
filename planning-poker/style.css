@@ -64,7 +64,9 @@ main { padding: 20px; padding-bottom: 190px; max-width: 1200px; margin: 0 auto; 
 .field.small { flex: 0 0 auto; min-width: 90px; height: 40px; }
 .badge { background: var(--blue-tint); color: #174ea6; border-radius: 10px; padding: 2px 8px; font-size: 12px; text-transform: none; letter-spacing: 0; }
 
-.story-text { font-size: 24px; margin: 6px 0 14px; word-break: break-word; }
+.story-text { font-size: 22px; line-height: 1.4; margin: 6px 0 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.story-input { height: auto; min-height: 44px; padding: 11px 14px; resize: vertical; line-height: 1.4; }
+.story-input:focus { padding: 10px 13px; }
 .story-text.empty { color: var(--muted); font-style: italic; }
 .story-form { margin-bottom: 8px; }
 
@@ -99,17 +101,17 @@ main { padding: 20px; padding-bottom: 190px; max-width: 1200px; margin: 0 auto; 
 .banner { display: flex; gap: 10px; align-items: center; background: #fef7e0; color: #7a5a00; border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
 .discuss { background: var(--blue-tint); color: #174ea6; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
 .bars { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.bar { display: grid; grid-template-columns: 36px 1fr 120px; align-items: center; gap: 10px; font-size: 13px; }
+.bar { display: grid; grid-template-columns: 36px 1fr minmax(120px, 40%); align-items: center; gap: 10px; font-size: 13px; }
 .bar .v { font-weight: 700; text-align: right; }
 .bar .track { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; }
 .bar .fill { height: 100%; background: var(--blue); border-radius: 5px; transition: width .4s; }
-.bar .who { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .who { color: var(--muted); overflow-wrap: anywhere; }
 .save-row { border-top: 1px solid var(--line); padding-top: 14px; }
 
 /* History */
 .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow: auto; }
-.hist { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: 14px; }
-.hist .s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: 14px; }
+.hist .s { overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.4; }
 .hist .e { background: var(--blue); color: #fff; border-radius: 12px; padding: 2px 10px; font-weight: 500; flex: 0 0 auto; }
 .help ol { padding-left: 18px; margin: 10px 0; }
 

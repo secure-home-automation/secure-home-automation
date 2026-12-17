@@ -4,7 +4,9 @@ A small real-time planning poker app for our Scrum team's sprint planning.
 
 - Sign in with Google. Only the 5 team accounts listed in the Firestore rules can get in.
 - Cards: 1, 2, 3, 5, 8, 13, **?** (not sure / need more info) and **☕** (need a break).
-- Votes stay hidden until someone presses **Reveal cards**. Before that, others only see *that* you voted.
+- Only the Scrum Master (the facilitator email in the rules) can start rounds, reveal, re-vote and save estimates;
+  everyone else just votes. This is enforced by the Firestore rules too.
+- Votes stay hidden until the Scrum Master presses **Reveal cards**. Before that, others only see *that* you voted.
   This is enforced by the Firestore security rules, not just the UI, so nobody can peek with dev tools.
 - After the reveal: average, nearest card, range, agreement, who should explain (lowest and highest), and a
   vote distribution. **Re-vote** starts a fresh round on the same story.
@@ -28,7 +30,8 @@ Cloud Firestore provide login and real-time sync, on Firebase's free Spark plan.
 5. **Create the database.** Build > Firestore Database > *Create database* > Standard edition, location
    `asia-south1 (Mumbai)` > *Start in production mode*.
 6. **Paste the rules.** Firestore > Rules: paste [`firestore.rules`](firestore.rules), replace the five
-   `memberN@gmail.com` placeholders with the team's real Google emails (lower case), then *Publish*.
+   `memberN@gmail.com` placeholders with the team's real Google emails and `scrum.master@gmail.com` with the
+   Scrum Master's (lower case), then *Publish*.
    Keep the real emails only in the console, since this repository may be public.
 7. **Turn on GitHub Pages.** Repository > Settings > Pages > Build and deployment > Source: **GitHub Actions**.
    GitHub Pages needs the repository to be public on the free plan.
@@ -39,7 +42,9 @@ The site is then at <https://secure-home-automation.github.io/secure-home-automa
 
 ## Changing the team
 
-Edit the email list in Firebase console > Firestore > Rules and publish. Nothing in the app needs to change.
+Edit the email list in `isTeam()` (and the facilitator email in `isScrumMaster()` to hand over facilitation) in
+Firebase console > Firestore > Rules and publish. Nothing in the app needs to change; the new facilitator just
+signs in again.
 
 ## Run locally
 
