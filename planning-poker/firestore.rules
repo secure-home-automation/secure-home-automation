@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// Planning poker security rules.
+// Paste this into Firebase console > Firestore Database > Rules, put the
+// 5 team members' Google emails in TEAM (lower case), and click Publish.
+// Keep the real emails in the console only, not in this public file.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isTeam() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'member1@gmail.com',
+          'member2@gmail.com',
+          'member3@gmail.com',
+          'member4@gmail.com',
+          'member5@gmail.com'
+        ];
+    }
+
+    match /rooms/{roomId} {
+      function room() {
+        return get(/databases/$(database)/documents/rooms/$(roomId)).data;
+      }
+
+      allow read, create, update: if isTeam();
+
+      // Who is in the room and whether they have voted (never the value).
+      match /participants/{uid} {
+        allow read: if isTeam();
+        allow write: if isTeam() && request.auth.uid == uid;
+      }
+
+      // The votes themselves. Before the reveal you can only read your own
+      // vote, so nobody can peek at others (not even with dev tools).
+      match /votes/{uid} {
+        allow read: if isTeam()
+          && (request.auth.uid == uid || room().revealed == true);
+        allow create, update: if isTeam()
+          && request.auth.uid == uid
+          && room().revealed == false
+          && request.resource.data.round == room().round
+          && request.resource.data.value in ['1', '2', '3', '5', '8', '13', '?', 'coffee'];
+        allow delete: if isTeam() && request.auth.uid == uid;
+      }
+
+      // Saved estimates, for sprint documentation.
+      match /history/{entryId} {
+        allow read, create, delete: if isTeam();
+      }
+    }
+  }
+}
